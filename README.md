@@ -30,6 +30,36 @@ A kaomoji picker for the DSH (DeepSeek Harness) desktop app. It adds a 「颜」
 
 `dsh plugin --profile desktop remove dsh-kaomoji`，再从 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles` 删掉 `dsh-kaomoji`，重启应用。数据目录保留不删。
 
+## 已知问题与限制
+
+### 已知问题（未修）
+
+| 问题 | 表现 | 状态 |
+|---|---|---|
+| 中文输入法组字中插入被覆盖 | 打着拼音还没上屏时点一条颜文字，继续打完拼音后，颜文字被上屏的拼音顶掉 | 试过两次都没打中根因，**未修**；取证日志已常驻（`window.__kaomoji.log()`），复现步骤与排查方向见 [HANDOFF-IME-FIX.md](./HANDOFF-IME-FIX.md) |
+
+### 结构性限制
+
+- **数据整份覆盖写入**：`POST /dsh-kaomoji/api/data` 提交的是完整数据。同时开两个窗口改数据，会后写的覆盖先写的。改数据时只开一个窗口。
+- **面板里没有编辑器**：自定义分类、条目只能通过 API 修改，面板本身只能点选插入和搜索。
+- **搜索没有同义词**：匹配顺序是「符号前缀 > 符号包含 > 分类名」，搜「高兴」找不到「开心」分类，搜「爱心」可以整类列出。
+- **只声明 Web 客户端**：`package.json` 中 `dsh.client.platform` 为 `web`，未适配其它平台。
+- **数据规模有硬上限**：条目 ≤2000、单条 ≤40 码点、分类 ≤40 个、分类名 ≤40 码点；超出会被拒绝写入（400）。
+- **只在 Windows 上验证过**：macOS / Linux 未测试。
+
+### 未充分验证的部分
+
+以下代码路径已就绪，但没有完整实测。遇到问题属预期范围内：
+
+- Esc 关闭、点面板外部关闭、方向键在网格内移动
+- 明暗主题跟随
+- 重启后自定义分类是否保留（数据层有单测覆盖，UI 未复测）
+- 手动把 JSON 改坏后的启动回退（单测覆盖 `.corrupt-<ts>` 隔离与 `.bak` 回退）
+
+### 依赖 DSH 内部契约
+
+插件依赖 DSH 客户端的插槽 `conversation.input.left` / `conversation.input.overlay`，以及 `inputActions` 的 `captureInsertion()` / `insertText()` 语义。DSH 大版本更新如果调整这些内部接口，插件可能失效。
+
 ## 其它
 
 实施记录、踩过的坑、验收对照见 [NOTES.md](./NOTES.md)。
