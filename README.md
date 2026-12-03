@@ -8,6 +8,37 @@ A kaomoji picker for the DSH (DeepSeek Harness) desktop app. It adds a 「颜」
 
 给 DSH 输入框加一个「颜」按钮：点开分类网格，点一条就插到当前光标处。
 
+## 维护状态
+
+个人业余作品，**不承诺持续更新**：
+
+- 主要自用，DSH 内部接口变动可能导致插件失效，不保证跟进适配
+- 已知问题（见下文「已知问题与限制」）不保证修复
+- Issue 和 PR 会看，但不保证响应时间
+- 如果哪天不再维护，会在这个 README 里写明
+
+## 安装
+
+需要 DSH 桌面端。`dsh plugin` 底层使用 pnpm，支持从 GitHub 直接安装：
+
+```bash
+dsh plugin --profile desktop add "github:hajixian-ha/dsh-kaomoji"
+```
+
+或使用完整地址：
+
+```bash
+dsh plugin --profile desktop add "git+https://github.com/hajixian-ha/dsh-kaomoji.git"
+```
+
+本地开发时可以直接链接目录：
+
+```bash
+dsh plugin --profile desktop add "link:D:\path\to\dsh-kaomoji"
+```
+
+装完后如果按钮没出现，确认插件名已写入该 profile 的 `dsh.profile.bundles` 数组，然后重启应用。
+
 ## 用起来
 
 - **按钮在哪**：输入框左侧工具行，文字是「颜」（`data-kaomoji-trigger`）。
