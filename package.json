@@ -1,0 +1,39 @@
+{
+  "name": "dsh-kaomoji",
+  "version": "0.1.0",
+  "description": "颜文字面板：输入框左侧「颜」按钮，分类网格点选插入当前光标处，数据存服务端 JSON。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "NOTES.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/store.test.mjs tests/api.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web"
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hajixian-ha/dsh-kaomoji.git"
+  },
+  "homepage": "https://github.com/hajixian-ha/dsh-kaomoji#readme",
+  "bugs": {
+    "url": "https://github.com/hajixian-ha/dsh-kaomoji/issues"
+  }
+}
