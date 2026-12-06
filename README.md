@@ -1,6 +1,6 @@
 # dsh-kaomoji
 
-A kaomoji picker for the DSH (DeepSeek Harness) desktop app. It adds a 「颜」 button to the input toolbar: click it to open a category grid, then click an entry to insert it at the caret. Esc or clicking outside closes the panel; arrow keys move the selection; the search box matches symbol prefixes first; while an IME is composing, the insertion is queued until the pinyin is committed. Data lives in a local JSON file under the DSH storage directory (200 built-in entries on first run) and is served over a loopback HTTP API only.
+A kaomoji picker for the DSH (DeepSeek Harness) desktop app. It adds a 「颜」 button to the input toolbar: click it to open a category grid, then click an entry to insert it at the caret. Esc or clicking outside closes the panel; arrow keys move the selection; the search box matches symbol prefixes first, then category names and keywords; while an IME is composing, the insertion is queued until the pinyin is committed. Data lives in a local JSON file under the DSH storage directory (481 built-in entries across 29 categories on first run) and is served over a loopback HTTP API only.
 
 ---
 
@@ -44,11 +44,11 @@ dsh plugin --profile desktop add "link:D:\path\to\dsh-kaomoji"
 - **按钮在哪**：输入框左侧工具行，文字是「颜」（`data-kaomoji-trigger`）。
 - **面板**：浮在输入框上方，分类标签 + 网格；Esc 关闭、点面板外关闭、方向键移动、搜索框按前缀优先匹配。
 - **插入**：点条目插到光标处，不动草稿已有文字；面板收起，焦点回输入框。中文输入法还在组字时会先排队，拼音上屏后再插。
-- **搜索只匹配符号本身**（比如搜 `^▽^`），不认「开心」这类心情词——数据里没有标签字段。
+- **搜索支持三级匹配**：符号前缀 > 符号包含 > 分类名/关键词；搜「开心」「高兴」都能整类列出。
 
 ## 数据与日志
 
-- 数据：`%USERPROFILE%\.dsh\storages\dsh-kaomoji\kaomoji.json`（`DSH_HOME` 优先），首次自动从内置 200 条初始化。
+- 数据：`%USERPROFILE%\.dsh\storages\dsh-kaomoji\kaomoji.json`（`DSH_HOME` 优先），首次自动从内置 481 条（29 类）初始化。
 - 日志：同目录 `kaomoji.log`（>512KB 轮转 `.1`）；浏览器侧 `window.__kaomoji.log()` 打印最近 50 条。
 - 健康检查：`GET http://127.0.0.1:<当前 GUI 端口>/dsh-kaomoji/api/health` —— **端口每次启动都会变**，照抄旧地址会打不开。
 
@@ -73,7 +73,7 @@ dsh plugin --profile desktop add "link:D:\path\to\dsh-kaomoji"
 
 - **数据整份覆盖写入**：`POST /dsh-kaomoji/api/data` 提交的是完整数据。同时开两个窗口改数据，会后写的覆盖先写的。改数据时只开一个窗口。
 - **面板里没有编辑器**：自定义分类、条目只能通过 API 修改，面板本身只能点选插入和搜索。
-- **搜索没有同义词**：匹配顺序是「符号前缀 > 符号包含 > 分类名」，搜「高兴」找不到「开心」分类，搜「爱心」可以整类列出。
+- **搜索支持分类同义词**：每个分类带 `keywords` 字段（如「开心」含 高兴/快乐/大笑），分类名或关键词命中即整类列出。
 - **只声明 Web 客户端**：`package.json` 中 `dsh.client.platform` 为 `web`，未适配其它平台。
 - **数据规模有硬上限**：条目 ≤2000、单条 ≤40 码点、分类 ≤40 个、分类名 ≤40 码点；超出会被拒绝写入（400）。
 - **只在 Windows 上验证过**：macOS / Linux 未测试。
