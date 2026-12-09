@@ -9,6 +9,7 @@ import plugin from '../lib/index.js'
 
 function makeCtx() {
   const routes = new Map()
+  const state = { rejection: undefined, trustChecks: 0 }
   const ctx = {
     webServer: {
       register({ kind, path: routePath, handler }) {
@@ -16,10 +17,19 @@ function makeCtx() {
         return () => routes.delete(`${kind} ${routePath}`)
       },
     },
+    // 宿主准入检查的替身：默认放行，测试里可改成 401/403 或抛错。
+    connection: {
+      requestRejection() {
+        state.trustChecks += 1
+        if (state.throwOnCheck) throw new Error('trust service unavailable')
+        return state.rejection
+      },
+    },
     effect() {
       return () => {}
     },
     routes,
+    state,
   }
   return ctx
 }
@@ -77,6 +87,7 @@ async function setup() {
     home,
     data,
     health,
+    state: ctx.state,
     cleanup: async () => {
       if (previous === undefined) delete process.env.DSH_HOME
       else process.env.DSH_HOME = previous
@@ -183,6 +194,43 @@ test('GET /api/health 暴露 dataPath/logPath/bytes/entries/writable', async () 
     assert.ok(body.entries > 0)
     assert.equal(typeof body.writable, 'boolean')
     assert.ok(body.limits && body.limits.entryChars === 40)
+  } finally {
+    await ctx.cleanup()
+  }
+})
+
+test('宿主准入拒绝时返回 401/403，检查异常按 403 处理', async () => {
+  const ctx = await setup()
+  try {
+    ctx.state.rejection = 403
+    const forbidden = await call(ctx.data, { method: 'GET' })
+    assert.equal(forbidden.status, 403)
+    assert.equal(forbidden.body.ok, false)
+    assert.equal(forbidden.body.error, 'forbidden')
+
+    ctx.state.rejection = 401
+    const unauthorized = await call(ctx.data, { method: 'POST', body: '{}' })
+    assert.equal(unauthorized.status, 401)
+    assert.equal(unauthorized.body.error, 'unauthorized')
+
+    ctx.state.rejection = undefined
+    ctx.state.throwOnCheck = true
+    const failed = await call(ctx.data, { method: 'GET' })
+    assert.equal(failed.status, 403)
+    assert.ok(ctx.state.trustChecks >= 3, '每次请求都应经过准入检查')
+  } finally {
+    await ctx.cleanup()
+  }
+})
+
+test('准入失败时不落盘（不调用 store）', async () => {
+  const ctx = await setup()
+  try {
+    ctx.state.rejection = 403
+    const res = await call(ctx.data, { method: 'GET' })
+    assert.equal(res.status, 403)
+    const file = path.join(ctx.home, 'storages', 'dsh-kaomoji', 'kaomoji.json')
+    await assert.rejects(fs.stat(file), '被拒绝的请求不应创建数据文件')
   } finally {
     await ctx.cleanup()
   }
