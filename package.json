@@ -1,6 +1,6 @@
 {
   "name": "dsh-kaomoji",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "颜文字面板：输入框左侧「颜」按钮，分类网格点选插入当前光标处，数据存服务端 JSON。",
   "type": "module",
   "main": "lib/index.js",
